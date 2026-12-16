@@ -1,10 +1,8 @@
 ---------------------------------------------------------------------------
--- TSwitch                                                               --
+-- TSwitch - Touch-Buttons fuer EdgeTX                                   --
 --                                                                       --
 -- Author:  DerRCModellbauer                                             --
--- Original Author:  Jesper Frickmann                                    --
--- Date:    2022-01-16                                                   --
--- Version: 0.3                                                          --
+-- Benoetigt EdgeTX 2.11 oder neuer (LVGL-API), Farbdisplay mit Touch    --
 --                                                                       --
 -- Copyright (C) EdgeTX                                                  --
 --                                                                       --
@@ -18,51 +16,39 @@
 ---------------------------------------------------------------------------
 
 local name = "TSwitch"
-local libGUI
-
--- Return GUI library table
-function loadGUI()
-	if not libGUI then
-	-- Loadable code chunk is called immediately and returns libGUI
-		libGUI = loadScript("/WIDGETS/" .. name .. "/libgui.lua")
-	end
-  
-	return libGUI()
-end
-
----------------------------------------------------------------------------
--- The following widget implementation demonstrates how to use the       --
--- library and how to create a dynamically loadable widget to minimize   --
--- the amount of memory consumed when the widget is not being used.      --
--- You do not need to run the widget to use the library.                 --
----------------------------------------------------------------------------
-
-local function create(zone, options)
-	-- Loadable code chunk is called immediately and returns a widget table
-	return loadScript("/WIDGETS/" .. name .. "/loadable.lua")(zone, options)
-end
-
-local function refresh(widget, event, touchState)
-	widget.refresh(event, touchState)
-end
-
-local function background(widget)
-end
 
 local options = {
-	{ "Switch1LS", VALUE, 30, 1, 64 },
-	{ "Config", VALUE, 1, 1, 10 }  
+	{ "Switch1LS", VALUE, 30, 1, 57 },   -- erster von 8 LS (LS1 ... LS57)
+	{ "Config",    VALUE, 1, 1, 10 },    -- Konfiguration aus config.lua
 }
 
-local function update(widget, options)
-	widget.update(options)
+local function translate(opt)
+	local t = {
+		Switch1LS = "Erster LS",
+		Config    = "Konfig",
+	}
+	return t[opt]
 end
 
+local function create(zone, options)
+	-- Programmteil nur bei Bedarf laden, spart Speicher
+	local app = loadScript("/WIDGETS/" .. name .. "/app.lua")()
+	local wgt = app.create(zone, options)
+	wgt._app = app
+	return wgt
+end
+
+local function update(wgt, options)  return wgt._app.update(wgt, options) end
+local function background(wgt)       return wgt._app.background(wgt)      end
+local function refresh(wgt, event, touchState) return wgt._app.refresh(wgt, event, touchState) end
+
 return {
-	name = name,
-	create = create,
-	refresh = refresh,
+	name       = name,
+	options    = options,
+	translate  = translate,
+	create     = create,
+	update     = update,
+	refresh    = refresh,
 	background = background,
-	options = options,
-	update = update
+	useLvgl    = true,
 }
